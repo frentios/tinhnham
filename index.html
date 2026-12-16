@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2346D8">
+<title>Tính nhẩm siêu tốc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2F7; --card:#FFFFFF; --ink:#14213D; --ink-2:#4A5672; --line:#D5DCE8;
+  --lane:#2346D8; --lane-dark:#1A35A8; --lane-soft:#E3E9FC;
+  --signal:#FFC93C; --signal-ink:#5C4300;
+  --ok:#137A52; --ok-soft:#DDF3E9; --bad:#C2362B; --bad-soft:#FBE4E1;
+  --num:'Chakra Petch', 'Be Vietnam Pro', system-ui, sans-serif;
+  --txt:'Be Vietnam Pro', system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--txt);font-size:16px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;display:flex;justify-content:center}
+.app{width:100%;max-width:460px;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.2}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lane);outline-offset:2px}
+.hidden{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Brand */
+.brand{display:flex;align-items:flex-end;justify-content:space-between;margin:8px 0 18px}
+.logo{font-family:var(--num);font-weight:700;font-size:34px;line-height:.95;letter-spacing:-.5px}
+.logo span{display:block;color:var(--lane)}
+.lanes{display:flex;gap:4px;margin-bottom:6px}
+.lanes i{display:block;width:6px;height:38px;background:var(--lane);transform:skewX(-14deg)}
+.lanes i:nth-child(2){background:var(--signal)}
+.lanes i:nth-child(3){background:var(--ink)}
+
+/* Cards & fields */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.field-label{display:block;font-size:14px;font-weight:500;color:var(--ink-2);margin-bottom:8px}
+.text{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:17px;color:var(--ink);background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--lane);border-color:var(--lane);color:#fff}
+.chip.op{min-width:56px;font-family:var(--num);font-size:22px}
+.mode{display:grid;gap:8px}
+.mode .chip{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:10px 14px;min-height:60px}
+.mode .chip small{font-weight:400;font-size:13px;color:var(--ink-2)}
+.mode .chip[aria-pressed="true"] small{color:#DCE3FF}
+.sub{margin-top:12px}
+.custom{display:flex;align-items:center;gap:8px;margin-top:10px}
+.custom .text{width:110px;font-family:var(--num);font-size:20px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:6px}
+.primary{width:100%;min-height:56px;border:none;border-radius:14px;background:var(--lane);color:#fff;font-size:18px;font-weight:600}
+.primary:active{background:var(--lane-dark)}
+.ghost{min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:500}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+
+/* Play */
+.hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:10px}
+.hud .stat{font-size:13px;color:var(--ink-2)}
+.hud .stat b{display:block;font-family:var(--num);font-size:24px;font-weight:600;color:var(--ink);line-height:1.1}
+.hud .clock{font-family:var(--num);font-weight:700;font-size:40px;line-height:1;text-align:center;padding:6px 14px;border-radius:12px;background:var(--ink);color:var(--signal);min-width:118px;font-variant-numeric:tabular-nums}
+.hud .clock.low{background:var(--bad);color:#fff}
+.hud .right{text-align:right}
+.lives{display:flex;gap:4px;justify-content:flex-end;margin-top:2px}
+.lives i{width:14px;height:14px;border-radius:50%;background:var(--bad)}
+.lives i.lost{background:var(--line)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:14px}
+.bar div{height:100%;width:100%;background:var(--lane);transition:width .2s linear}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px 14px;text-align:center;margin-bottom:12px}
+.q{font-family:var(--num);font-weight:700;font-size:clamp(44px,13vw,60px);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.qtime{font-family:var(--num);font-size:17px;color:var(--ink-2);margin-top:2px;font-variant-numeric:tabular-nums}
+.ans{margin:12px auto 0;height:68px;border:2px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:40px;font-weight:600;font-variant-numeric:tabular-nums;transition:border-color .15s,background .15s}
+.ans.ok{border-color:var(--ok);background:var(--ok-soft)}
+.ans.bad{border-color:var(--bad);background:var(--bad-soft)}
+.caret{display:inline-block;width:3px;height:36px;background:var(--lane);margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.feedback{min-height:24px;margin-top:8px;font-size:15px;font-weight:500}
+.feedback.ok{color:var(--ok)} .feedback.bad{color:var(--bad)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:999px;margin-left:4px;vertical-align:1px}
+.tag.s{background:var(--signal);color:var(--signal-ink)}
+.tag.f{background:var(--lane-soft);color:var(--lane-dark)}
+.tag.c{background:#EAECEF;color:var(--ink-2)}
+.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{height:62px;border-radius:14px;border:1px solid var(--line);background:#fff;font-family:var(--num);font-size:28px;font-weight:600;touch-action:manipulation;user-select:none}
+.key:active,.key.hit{background:var(--lane-soft);border-color:var(--lane)}
+.key.fn{font-family:var(--txt);font-size:16px;font-weight:500;color:var(--ink-2);background:#F6F8FB}
+.key.go{background:var(--lane);border-color:var(--lane);color:#fff;font-family:var(--txt);font-size:18px}
+.key.go:active{background:var(--lane-dark)}
+.playbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.link{background:none;border:none;color:var(--ink-2);font-size:15px;font-weight:500;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.combo{font-family:var(--num);font-weight:600;font-size:14px;color:var(--ink-2)}
+.combo.hot{color:var(--signal-ink);background:var(--signal);padding:2px 8px;border-radius:8px}
+
+/* Result */
+.score-big{font-family:var(--num);font-weight:700;font-size:72px;line-height:1;margin:6px 0 2px}
+.meta{color:var(--ink-2);font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.metric{background:var(--bg);border-radius:12px;padding:10px 12px}
+.metric span{display:block;font-size:13px;color:var(--ink-2)}
+.metric b{font-family:var(--num);font-size:24px;font-weight:600}
+.metric em{display:block;font-style:normal;font-family:var(--num);font-size:14px;color:var(--ink-2)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-weight:500;color:var(--ink-2);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl .n{font-family:var(--num);font-variant-numeric:tabular-nums}
+.good{color:var(--ok);font-weight:600}.wrong{color:var(--bad);font-weight:600}
+.lb li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lb ol{margin:0;padding:0;list-style:none;counter-reset:r}
+.lb li::before{counter-increment:r;content:counter(r);font-family:var(--num);font-weight:700;width:26px;color:var(--ink-2)}
+.lb li.me{background:var(--lane-soft);margin:0 -8px;padding:8px}
+.lb .who{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .pts{font-family:var(--num);font-weight:600}
+.lb .when{font-size:12px;color:var(--ink-2)}
+.empty{color:var(--ink-2);font-size:15px;margin:4px 0 0}
+.top-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.icon-btn{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;padding:0 12px}
+
+/* Countdown */
+.count{position:fixed;inset:0;background:var(--lane);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-weight:700;font-size:140px;z-index:10}
+.count.go{background:var(--signal);color:var(--ink);font-size:96px}
+
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+@media (min-height:820px){.key{height:68px}}
+@media (max-height:680px){.key{height:52px;font-size:24px}.q{font-size:42px}.ans{height:56px;font-size:32px}.stage{padding:12px}}
+</style>
+</head>
+<body>
+<main class="app">
+
+<!-- MÀN HÌNH BẮT ĐẦU -->
+<section id="s-start" aria-labelledby="t-start">
+  <div class="brand">
+    <h1 id="t-start" class="logo">Tính nhẩm<span>siêu tốc</span></h1>
+    <div class="lanes" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+
+  <div class="card">
+    <label class="field-label" for="name">Tên người chơi</label>
+    <input id="name" class="text" maxlength="30" autocomplete="nickname" placeholder="Nguyễn Văn An">
+  </div>
+
+  <div class="card">
+    <span class="field-label" id="lbl-mode">Chế độ chơi</span>
+    <div class="mode" role="group" aria-labelledby="lbl-mode" id="modes">
+      <button class="chip" data-mode="timed" aria-pressed="true">Thử thách tính giờ<small>Làm được bao nhiêu câu thì làm</small></button>
+      <button class="chip" data-mode="survival" aria-pressed="false">Sinh tồn<small>3 mạng, mỗi câu 8 giây</small></button>
+      <button class="chip" data-mode="practice" aria-pressed="false">Luyện tập<small>Không tính giờ, dừng lúc nào cũng được</small></button>
+    </div>
+    <div class="sub" id="dur-box">
+      <span class="field-label" id="lbl-dur">Thời gian thử thách</span>
+      <div class="chips" role="group" aria-labelledby="lbl-dur" id="durs">
+        <button class="chip" data-d="30" aria-pressed="false">30 giây</button>
+        <button class="chip" data-d="60" aria-pressed="true">1 phút</button>
+        <button class="chip" data-d="120" aria-pressed="false">2 phút</button>
+        <button class="chip" data-d="180" aria-pressed="false">3 phút</button>
+        <button class="chip" data-d="0" aria-pressed="false">Tự chọn</button>
+      </div>
+      <div class="custom hidden" id="custom">
+        <label class="sr" for="cus">Số giây thử thách</label>
+        <input id="cus" class="text" type="number" inputmode="numeric" min="10" max="600" step="5" value="45">
+        <span class="meta">giây, từ 10 đến 600</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="field-label" id="lbl-op">Phép tính (chọn một hoặc nhiều)</span>
+    <div class="chips" role="group" aria-labelledby="lbl-op" id="ops">
+      <button class="chip op" data-op="+" aria-pressed="true" aria-label="Cộng">+</button>
+      <button class="chip op" data-op="-" aria-pressed="true" aria-label="Trừ">−</button>
+      <button class="chip op" data-op="*" aria-pressed="true" aria-label="Nhân">×</button>
+      <button class="chip op" data-op="/" aria-pressed="false" aria-label="Chia">÷</button>
+    </div>
+    <div class="sub">
+      <span class="field-label" id="lbl-lv">Độ khó</span>
+      <div class="chips" role="group" aria-labelledby="lbl-lv" id="lvs">
+        <button class="chip" data-lv="1" aria-pressed="false">Dễ</button>
+        <button class="chip" data-lv="2" aria-pressed="true">Vừa</button>
+        <button class="chip" data-lv="3" aria-pressed="false">Khó</button>
+      </div>
+      <p class="meta" id="lv-hint" style="margin:8px 0 0"></p>
+    </div>
+  </div>
+
+  <div class="err" id="start-err" role="alert"></div>
+  <button class="primary" id="btn-start">Bắt đầu</button>
+  <div class="row" style="margin-top:10px">
+    <button class="ghost" id="btn-board">Bảng xếp hạng</button>
+    <button class="ghost" id="btn-sound" aria-pressed="true">Âm thanh: bật</button>
+  </div>
+</section>
+
+<!-- MÀN HÌNH CHƠI -->
+<section id="s-play" class="hidden" aria-label="Đang chơi">
+  <div class="hud">
+    <div class="stat">Điểm<b id="h-score">0</b></div>
+    <div class="clock" id="h-clock" aria-label="Thời gian còn lại">1:00</div>
+    <div class="stat right" id="h-right">Đúng<b id="h-correct">0</b></div>
+  </div>
+  <div class="bar" id="bar-wrap"><div id="bar"></div></div>
+
+  <div class="stage">
+    <div class="q" id="q" aria-live="polite">&nbsp;</div>
+    <div class="qtime" aria-hidden="true"><span id="qtime">0,0</span> giây</div>
+    <div class="ans" id="ans" aria-label="Đáp án của bạn"></div>
+    <div class="feedback" id="fb" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="pad" id="pad" aria-label="Bàn phím số"></div>
+  <div class="playbar">
+    <span class="combo" id="combo">Combo 0</span>
+    <button class="link" id="btn-end">Kết thúc</button>
+  </div>
+</section>
+
+<!-- MÀN HÌNH KẾT QUẢ -->
+<section id="s-result" class="hidden" aria-labelledby="t-result">
+  <div class="card" style="text-align:center">
+    <h2 id="t-result" style="font-size:20px">Kết quả của <span id="r-name"></span></h2>
+    <div class="score-big" id="r-score">0</div>
+    <div class="meta" id="r-meta"></div>
+    <div class="grid2" style="text-align:left">
+      <div class="metric"><span>Đúng / tổng số câu</span><b id="r-acc">0</b></div>
+      <div class="metric"><span>Trung bình mỗi câu</span><b id="r-avg">0</b></div>
+      <div class="metric"><span>Nhanh nhất</span><b id="r-fast">–</b><em id="r-fast-q"></em></div>
+      <div class="metric"><span>Chậm nhất</span><b id="r-slow">–</b><em id="r-slow-q"></em></div>
+      <div class="metric"><span>Combo dài nhất</span><b id="r-combo">0</b></div>
+      <div class="metric"><span>Số câu siêu tốc</span><b id="r-super">0</b></div>
+    </div>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="primary" id="btn-again">Chơi lại</button>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="ghost" id="btn-home">Đổi cài đặt</button>
+  </div>
+  <div class="card lb">
+    <h3 style="font-size:17px;margin-bottom:2px">Bảng xếp hạng</h3>
+    <p class="meta" id="r-lb-title" style="margin:0 0 6px"></p>
+    <div id="r-lb"></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:17px;margin-bottom:8px">Thời gian từng câu</h3>
+    <div style="overflow-x:auto"><table class="tbl" id="r-table"></table></div>
+  </div>
+</section>
+
+<!-- BẢNG XẾP HẠNG -->
+<section id="s-board" class="hidden" aria-labelledby="t-board">
+  <div class="top-actions">
+    <h2 id="t-board" style="font-size:22px">Bảng xếp hạng</h2>
+    <button class="icon-btn" id="btn-board-back">Quay lại</button>
+  </div>
+  <p class="meta" style="margin:0 0 10px">10 lượt cao nhất, lưu trên thiết bị này. Mỗi chế độ, thời gian và độ khó xếp hạng riêng.</p>
+  <div id="board-list"></div>
+  <button class="ghost" id="btn-clear" style="width:100%;margin-top:4px">Xoá bảng xếp hạng</button>
+</section>
+
+</main>
+<div class="count hidden" id="count" aria-live="assertive"></div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- Cài đặt ---------- */
+const LV_HINT = {
+  1: 'Số có 1 chữ số, ví dụ 7 + 8, 6 × 4',
+  2: 'Số có 2 chữ số với số có 1 chữ số, ví dụ 47 + 8, 7 × 12',
+  3: 'Số có 2 chữ số với nhau, ví dụ 58 − 73, 23 × 7'
+};
+const MODE_NAME = { timed:'Thử thách tính giờ', survival:'Sinh tồn', practice:'Luyện tập' };
+const LV_NAME = {1:'Dễ', 2:'Vừa', 3:'Khó'};
+const SURV_SEC = 8, LIVES = 3;
+
+const saved = store.get('tn-settings', {});
+const cfg = Object.assign({ name:'', mode:'timed', dur:60, custom:45, ops:['+','-','*'], lv:2, sound:true }, saved);
+
+function pressGroup(group, attr, val){
+  group.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+}
+function renderSettings(){
+  $('name').value = cfg.name;
+  pressGroup($('modes'), 'mode', cfg.mode);
+  const preset = [30,60,120,180].includes(cfg.dur);
+  pressGroup($('durs'), 'd', preset ? cfg.dur : 0);
+  $('custom').classList.toggle('hidden', preset);
+  $('cus').value = preset ? cfg.custom : cfg.dur;
+  $('dur-box').classList.toggle('hidden', cfg.mode !== 'timed');
+  $('ops').querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(cfg.ops.includes(b.dataset.op))));
+  pressGroup($('lvs'), 'lv', cfg.lv);
+  $('lv-hint').textContent = LV_HINT[cfg.lv];
+  $('btn-sound').textContent = 'Âm thanh: ' + (cfg.sound ? 'bật' : 'tắt');
+  $('btn-sound').setAttribute('aria-pressed', String(cfg.sound));
+}
+function saveSettings(){ store.set('tn-settings', cfg); }
+
+$('modes').addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; cfg.mode = b.dataset.mode; renderSettings(); saveSettings(); });
+$('durs').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  const d = +b.dataset.d;
+  if(d){ cfg.dur = d; } else { cfg.dur = Math.round(+$('cus').value) || cfg.custom; }
+  renderSettings(); if(!d){ $('custom').classList.remove('hidden'); pressGroup($('durs'),'d',0); $('cus').focus(); }
+  $('start-err').textContent=''; saveSettings();
+});
+$('cus').addEventListener('input', () => { $('start-err').textContent=''; });
+$('ops').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  const op = b.dataset.op, i = cfg.ops.indexOf(op);
+  if(i >= 0){ if(cfg.ops.length === 1){ $('start-err').textContent = 'Cần chọn ít nhất một phép tính.'; return; } cfg.ops.splice(i,1); }
+  else cfg.ops.push(op);
+  $('start-err').textContent=''; renderSettings(); saveSettings();
+});
+$('lvs').addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; cfg.lv = +b.dataset.lv; renderSettings(); saveSettings(); });
+$('name').addEventListener('input', () => { cfg.name = $('name').value; $('start-err').textContent=''; saveSettings(); });
+$('btn-sound').addEventListener('click', () => { cfg.sound = !cfg.sound; renderSettings(); saveSettings(); if(cfg.sound) beep('ok'); });
+
+/* ---------- Âm thanh ---------- */
+let ac = null;
+function beep(type){
+  if(!cfg.sound) return;
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    const map = { ok:[880,1320,.12,'sine'], bad:[220,160,.22,'square'], tick:[660,660,.06,'sine'], go:[990,990,.25,'sine'], end:[520,260,.4,'triangle'] };
+    const [f1,f2,d,w] = map[type];
+    o.type = w; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(type==='bad'?.06:.12,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d+.02);
+  }catch(e){}
+}
+
+/* ---------- Sinh câu hỏi ---------- */
+const R = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const SYM = { '+':'+', '-':'−', '*':'×', '/':'÷' };
+let lastQ = '';
+function makeQ(){
+  let q, guard = 0;
+  do{ q = gen(cfg.ops[R(0,cfg.ops.length-1)], cfg.lv); guard++; } while(q.text === lastQ && guard < 10);
+  lastQ = q.text; return q;
+}
+function gen(op, lv){
+  let x, y, a;
+  if(op === '+'){
+    if(lv===1){ x=R(1,9); y=R(1,9); } else if(lv===2){ x=R(11,99); y=R(2,9); } else { x=R(11,99); y=R(11,99); }
+    a = x + y;
+  } else if(op === '-'){
+    if(lv===1){ x=R(2,18); y=R(1,Math.min(9,x)); }
+    else if(lv===2){ x=R(11,99); y=R(2,9); }
+    else { x=R(11,99); y=R(11,99); }
+    a = x - y;
+  } else if(op === '*'){
+    if(lv===1){ x=R(2,9); y=R(2,9); } else if(lv===2){ x=R(2,9); y=R(11,19); if(Math.random()<.5)[x,y]=[y,x]; } else { x=R(11,39); y=R(3,9); if(Math.random()<.5)[x,y]=[y,x]; }
+    a = x * y;
+  } else {
+    let b, c;
+    if(lv===1){ b=R(2,9); c=R(2,9); } else if(lv===2){ b=R(2,9); c=R(11,19); } else { b=R(11,19); c=R(3,12); }
+    x = b*c; y = b; a = c;
+  }
+  return { text: x + ' ' + SYM[op] + ' ' + y, a };
+}
+
+/* ---------- Trạng thái ván chơi ---------- */
+let S = null, tickT = null, qT = null, lock = false;
+
+function fmtS(ms){ return (ms/1000).toFixed(1).replace('.', ','); }
+function fmtClock(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+function speed(ms){ return ms < 2000 ? ['Siêu tốc','s'] : ms <= 4000 ? ['Nhanh','f'] : ['Chậm','c']; }
+
+function show(id){
+  ['s-start','s-play','s-result','s-board'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  window.scrollTo(0,0);
+}
+
+function startGame(){
+  const name = $('name').value.trim();
+  if(!name){ $('start-err').textContent = 'Nhập tên người chơi trước khi bắt đầu.'; $('name').focus(); return; }
+  let dur = cfg.dur;
+  if(cfg.mode === 'timed' && !$('custom').classList.contains('hidden')){
+    dur = Math.round(+$('cus').value);
+    if(!dur || dur < 10 || dur > 600){ $('start-err').textContent = 'Thời gian tự chọn phải từ 10 đến 600 giây.'; $('cus').focus(); return; }
+    cfg.dur = dur; cfg.custom = dur; saveSettings();
+  }
+  cfg.name = name; saveSettings();
+  S = { name, mode:cfg.mode, dur, lv:cfg.lv, ops:cfg.ops.slice(), score:0, combo:0, best:0, lives:LIVES, log:[], q:null, inp:'', qStart:0, endAt:0, over:false };
+  show('s-play');
+  setupHud();
+  countdown(() => { S.endAt = performance.now() + dur*1000; nextQ(); tickT = setInterval(tick, 100); });
+}
+
+function countdown(done){
+  const el = $('count'); let n = 3;
+  el.classList.remove('hidden','go'); el.textContent = n; beep('tick');
+  const step = setInterval(() => {
+    n--;
+    if(n > 0){ el.textContent = n; beep('tick'); }
+    else if(n === 0){ el.textContent = 'Chạy!'; el.classList.add('go'); beep('go'); }
+    else { clearInterval(step); el.classList.add('hidden'); done(); }
+  }, 650);
+}
+
+function setupHud(){
+  $('h-score').textContent = '0';
+  $('combo').textContent = 'Combo 0'; $('combo').classList.remove('hot');
+  $('fb').textContent = ''; $('fb').className = 'feedback';
+  $('q').textContent = ' '; $('ans').innerHTML = ''; $('qtime').textContent = '0,0';
+  $('h-clock').classList.remove('low');
+  $('bar').style.width = '100%';
+  $('bar-wrap').classList.toggle('hidden', S.mode === 'practice');
+  if(S.mode === 'timed'){ $('h-clock').textContent = fmtClock(S.dur); $('h-right').innerHTML = 'Đúng<b id="h-correct">0</b>'; }
+  else if(S.mode === 'survival'){ $('h-clock').textContent = SURV_SEC + ',0'; $('h-right').innerHTML = 'Mạng<div class="lives" id="lives">' + '<i></i>'.repeat(LIVES) + '</div>'; }
+  else { $('h-clock').textContent = '0:00'; $('h-right').innerHTML = 'Đúng<b id="h-correct">0</b>'; }
+  $('btn-end').textContent = S.mode === 'practice' ? 'Kết thúc luyện tập' : 'Dừng ván';
+}
+
+function nextQ(){
+  if(S.over) return;
+  S.q = makeQ(); S.inp = ''; lock = false;
+  $('q').textContent = S.q.text;
+  $('ans').className = 'ans';
+  renderAns();
+  S.qStart = performance.now();
+  clearInterval(qT);
+  qT = setInterval(() => { $('qtime').textContent = fmtS(performance.now() - S.qStart); }, 100);
+}
+
+function renderAns(){
+  $('ans').innerHTML = '';
+  const s = document.createElement('span'); s.textContent = S.inp; $('ans').appendChild(s);
+  if(!lock){ const c = document.createElement('span'); c.className = 'caret'; c.setAttribute('aria-hidden','true'); $('ans').appendChild(c); }
+}
+
+function tick(){
+  if(!S || S.over) return;
+  const now = performance.now();
+  if(S.mode === 'timed'){
+    const left = (S.endAt - now)/1000;
+    $('h-clock').textContent = fmtClock(left);
+    $('h-clock').classList.toggle('low', left <= 10);
+    $('bar').style.width = Math.max(0, left / S.dur * 100) + '%';
+    if(left <= 0) finish();
+  } else if(S.mode === 'survival'){
+    if(lock) return;
+    const left = SURV_SEC - (now - S.qStart)/1000;
+    $('h-clock').textContent = fmtS(Math.max(0,left)*1000);
+    $('h-clock').classList.toggle('low', left <= 3);
+    $('bar').style.width = Math.max(0, left / SURV_SEC * 100) + '%';
+    if(left <= 0) timeout();
+  } else {
+    $('h-clock').textContent = fmtClock((now - (S.endAt - S.dur*1000))/1000);
+  }
+}
+
+function press(k){
+  if(!S || S.over || lock) return;
+  if(k === 'del'){ S.inp = S.inp.slice(0,-1); }
+  else if(k === 'neg'){ S.inp = S.inp.startsWith('-') ? S.inp.slice(1) : '-' + S.inp; }
+  else if(k === 'ok'){ if(S.inp && S.inp !== '-') check(); return; }
+  else { if(S.inp.replace('-','').length >= 5) return; S.inp += k; }
+  renderAns();
+  const need = String(S.q.a).length;
+  if(S.inp !== '-' && S.inp.length >= need) check();
+}
+
+function check(){
+  lock = true; clearInterval(qT);
+  const ms = performance.now() - S.qStart;
+  $('qtime').textContent = fmtS(ms);
+  const good = Number(S.inp) === S.q.a;
+  S.log.push({ q:S.q.text, a:S.q.a, u:S.inp, ms, good });
+  const [sp, cls] = speed(ms);
+  if(good){
+    S.combo++; S.best = Math.max(S.best, S.combo);
+    let p = 10 + (ms < 2000 ? 5 : 0); if(S.combo >= 5) p *= 2;
+    S.score += p;
+    $('ans').className = 'ans ok'; renderAns();
+    $('fb').className = 'feedback ok';
+    $('fb').innerHTML = '';
+    $('fb').append('Đúng, ' + fmtS(ms) + ' giây ');
+    const t = document.createElement('span'); t.className = 'tag ' + cls; t.textContent = sp; $('fb').append(t);
+    $('fb').append('  +' + p + (S.combo >= 5 ? ' (x2)' : ''));
+    beep('ok');
+    updateHud();
+    setTimeout(nextQ, 260);
+  } else {
+    S.combo = 0;
+    $('ans').className = 'ans bad shake'; renderAns();
+    $('fb').className = 'feedback bad';
+    $('fb').textContent = 'Sai rồi, đáp án là ' + S.q.a + ' (' + fmtS(ms) + ' giây)';
+    beep('bad');
+    if(S.mode === 'survival') loseLife();
+    updateHud();
+    if(!S.over) setTimeout(nextQ, 900);
+  }
+}
+
+function timeout(){
+  lock = true; clearInterval(qT);
+  S.log.push({ q:S.q.text, a:S.q.a, u:'', ms:SURV_SEC*1000, good:false, to:true });
+  S.combo = 0;
+  $('ans').className = 'ans bad shake';
+  $('fb').className = 'feedback bad';
+  $('fb').textContent = 'Hết giờ, đáp án là ' + S.q.a;
+  beep('bad'); loseLife(); updateHud();
+  if(!S.over) setTimeout(nextQ, 900);
+}
+
+function loseLife(){
+  S.lives--;
+  const ls = document.querySelectorAll('#lives i');
+  ls.forEach((el,i) => el.classList.toggle('lost', i >= S.lives));
+  if(S.lives <= 0) setTimeout(finish, 700);
+}
+
+function updateHud(){
+  $('h-score').textContent = S.score;
+  const hc = $('h-correct'); if(hc) hc.textContent = S.log.filter(l => l.good).length;
+  $('combo').textContent = 'Combo ' + S.combo + (S.combo >= 5 ? ', điểm x2' : '');
+  $('combo').classList.toggle('hot', S.combo >= 5);
+}
+
+function finish(){
+  if(!S || S.over) return;
+  S.over = true; clearInterval(tickT); clearInterval(qT); lock = true;
+  beep('end');
+  const playedSec = S.mode === 'practice' ? Math.round((performance.now() - (S.endAt - S.dur*1000))/1000) : null;
+  S.played = playedSec;
+  if(S.log.length && S.mode !== 'practice') saveScore();
+  renderResult();
+  show('s-result');
+}
+
+/* ---------- Xếp hạng ---------- */
+function boardKey(s){ return s.mode + '|' + (s.mode === 'timed' ? s.dur : 0) + '|' + s.lv + '|' + ['+','-','*','/'].filter(o => s.ops.includes(o)).join(''); }
+function boardLabel(key){
+  const [m, d, lv, ops] = key.split('|');
+  const opTxt = ops.split('').map(o => SYM[o]).join(' ');
+  return MODE_NAME[m] + (m === 'timed' ? ', ' + fmtClock(+d) : '') + ', ' + LV_NAME[lv] + ', phép ' + opTxt;
+}
+function saveScore(){
+  const all = store.get('tn-board', {});
+  const k = boardKey(S);
+  const list = all[k] || [];
+  const ok = S.log.filter(l => l.good).length;
+  S.entryId = Date.now();
+  list.push({ id:S.entryId, name:S.name, score:S.score, ok, total:S.log.length, at:Date.now() });
+  list.sort((a,b) => b.score - a.score || b.ok - a.ok || a.at - b.at);
+  all[k] = list.slice(0,10);
+  store.set('tn-board', all);
+}
+function renderList(list, meId){
+  if(!list || !list.length){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Chưa có lượt chơi nào. Chơi một ván để ghi tên lên bảng.'; return p; }
+  const ol = document.createElement('ol');
+  list.forEach(e => {
+    const li = document.createElement('li'); if(e.id === meId) li.className = 'me';
+    const who = document.createElement('span'); who.className = 'who'; who.textContent = e.name;
+    const when = document.createElement('div'); when.className = 'when';
+    when.textContent = e.ok + '/' + e.total + ' câu đúng, ' + new Date(e.at).toLocaleDateString('vi-VN');
+    who.appendChild(when);
+    const pts = document.createElement('span'); pts.className = 'pts'; pts.textContent = e.score;
+    li.append(who, pts); ol.appendChild(li);
+  });
+  return ol;
+}
+
+/* ---------- Kết quả ---------- */
+function renderResult(){
+  const L = S.log, ok = L.filter(l => l.good).length;
+  $('r-name').textContent = S.name;
+  $('r-score').textContent = S.score;
+  let meta = MODE_NAME[S.mode];
+  if(S.mode === 'timed') meta += ', ' + fmtClock(S.dur);
+  if(S.mode === 'practice') meta += ', ' + fmtClock(S.played || 0);
+  meta += ', ' + LV_NAME[S.lv];
+  $('r-meta').textContent = meta;
+  $('r-acc').textContent = ok + ' / ' + L.length;
+  $('r-combo').textContent = S.best;
+  const answered = L.filter(l => !l.to);
+  $('r-super').textContent = L.filter(l => l.good && l.ms < 2000).length;
+  if(answered.length){
+    const avg = answered.reduce((s,l) => s + l.ms, 0) / answered.length;
+    const fast = answered.reduce((p,c) => c.ms < p.ms ? c : p);
+    const slow = answered.reduce((p,c) => c.ms > p.ms ? c : p);
+    $('r-avg').textContent = fmtS(avg) + ' giây';
+    $('r-fast').textContent = fmtS(fast.ms) + ' giây'; $('r-fast-q').textContent = fast.q;
+    $('r-slow').textContent = fmtS(slow.ms) + ' giây'; $('r-slow-q').textContent = slow.q;
+  } else {
+    $('r-avg').textContent = '–'; $('r-fast').textContent = '–'; $('r-slow').textContent = '–'; $('r-fast-q').textContent = ''; $('r-slow-q').textContent = '';
+  }
+  // bảng xếp hạng
+  const box = $('r-lb'); box.innerHTML = '';
+  if(S.mode === 'practice'){
+    $('r-lb-title').textContent = '';
+    const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Chế độ luyện tập không ghi vào bảng xếp hạng.'; box.appendChild(p);
+  } else {
+    const k = boardKey(S);
+    $('r-lb-title').textContent = boardLabel(k);
+    box.appendChild(renderList(store.get('tn-board', {})[k], S.entryId));
+  }
+  // bảng từng câu
+  const tb = $('r-table'); tb.innerHTML = '';
+  const head = document.createElement('tr');
+  ['Câu','Phép tính','Bạn nhập','Thời gian'].forEach(h => { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+  tb.appendChild(head);
+  if(!L.length){
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.textContent = 'Chưa trả lời câu nào.'; tr.appendChild(td); tb.appendChild(tr);
+  }
+  L.forEach((l, i) => {
+    const tr = document.createElement('tr');
+    const c1 = document.createElement('td'); c1.className = 'n'; c1.textContent = i + 1;
+    const c2 = document.createElement('td'); c2.className = 'n'; c2.textContent = l.q + ' = ' + l.a;
+    const c3 = document.createElement('td'); c3.className = 'n ' + (l.good ? 'good' : 'wrong');
+    c3.textContent = l.to ? 'Hết giờ' : (l.u + (l.good ? ' ✓' : ' ✗'));
+    const c4 = document.createElement('td');
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = fmtS(l.ms) + ' giây';
+    c4.appendChild(n);
+    if(!l.to && l.good){ const [sp, cls] = speed(l.ms); const t = document.createElement('span'); t.className = 'tag ' + cls; t.textContent = sp; c4.appendChild(document.createElement('br')); c4.appendChild(t); t.style.marginLeft = '0'; }
+    tr.append(c1, c2, c3, c4); tb.appendChild(tr);
+  });
+}
+
+/* ---------- Màn hình bảng xếp hạng ---------- */
+function renderBoard(){
+  const all = store.get('tn-board', {});
+  const box = $('board-list'); box.innerHTML = '';
+  const keys = Object.keys(all).filter(k => all[k].length);
+  if(!keys.length){ const c = document.createElement('div'); c.className = 'card lb'; c.appendChild(renderList([])); box.appendChild(c); $('btn-clear').classList.add('hidden'); return; }
+  $('btn-clear').classList.remove('hidden');
+  keys.sort().forEach(k => {
+    const c = document.createElement('div'); c.className = 'card lb';
+    const h = document.createElement('h3'); h.style.fontSize = '16px'; h.style.marginBottom = '4px'; h.textContent = boardLabel(k);
+    c.append(h, renderList(all[k])); box.appendChild(c);
+  });
+}
+
+/* ---------- Bàn phím ---------- */
+const KEYS = [['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['8','8'],['9','9'],['neg','±'],['0','0'],['del','Xoá']];
+const pad = $('pad');
+KEYS.forEach(([k, label]) => {
+  const b = document.createElement('button'); b.className = 'key' + (k === 'neg' || k === 'del' ? ' fn' : '');
+  b.textContent = label; b.dataset.k = k;
+  if(k === 'neg') b.setAttribute('aria-label', 'Đổi dấu âm');
+  if(k === 'del') b.setAttribute('aria-label', 'Xoá một chữ số');
+  pad.appendChild(b);
+});
+const okBtn = document.createElement('button'); okBtn.className = 'key go'; okBtn.textContent = 'OK'; okBtn.dataset.k = 'ok'; okBtn.style.gridColumn = '1 / -1'; okBtn.style.height = '52px';
+pad.appendChild(okBtn);
+pad.addEventListener('pointerdown', e => { const b = e.target.closest('.key'); if(!b) return; e.preventDefault(); press(b.dataset.k); });
+pad.addEventListener('click', e => { if(e.detail === 0){ const b = e.target.closest('.key'); if(b) press(b.dataset.k); } });
+
+document.addEventListener('keydown', e => {
+  if($('s-play').classList.contains('hidden')){
+    if(e.key === 'Enter' && !$('s-start').classList.contains('hidden') && e.target.tagName === 'INPUT'){ startGame(); }
+    return;
+  }
+  let k = null;
+  if(/^[0-9]$/.test(e.key)) k = e.key;
+  else if(e.key === 'Backspace' || e.key === 'Delete') k = 'del';
+  else if(e.key === '-' || e.key === 'Subtract') k = 'neg';
+  else if(e.key === 'Enter') k = 'ok';
+  if(k){
+    e.preventDefault(); press(k);
+    const b = pad.querySelector('[data-k="' + k + '"]');
+    if(b){ b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 110); }
+  }
+});
+
+/* ---------- Nút điều hướng ---------- */
+$('btn-start').addEventListener('click', startGame);
+$('btn-end').addEventListener('click', () => { if(S && !S.over) finish(); });
+$('btn-again').addEventListener('click', () => { show('s-start'); startGame(); });
+$('btn-home').addEventListener('click', () => { renderSettings(); show('s-start'); });
+$('btn-board').addEventListener('click', () => { renderBoard(); show('s-board'); });
+$('btn-board-back').addEventListener('click', () => show('s-start'));
+$('btn-clear').addEventListener('click', () => { if(confirm('Xoá toàn bộ bảng xếp hạng trên thiết bị này? Không khôi phục được.')){ store.set('tn-board', {}); renderBoard(); } });
+
+renderSettings();
+})();
+</script>
+</body>
+</html>
